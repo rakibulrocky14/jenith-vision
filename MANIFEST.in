@@ -1,0 +1,4 @@
+include LICENSE README.md BENCHMARKS.md requirements.txt
+recursive-include kernels/cuda *.cu
+recursive-include kernels/tuned *.json *.md
+recursive-include tests *.py

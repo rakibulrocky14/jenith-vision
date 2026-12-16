@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jenith-vision"
+version = "3.4.0"
+description = "Attention-free, SSM-free stencil-cascade vision backbone with custom Triton/CUDA/CUTLASS kernels and JenithOpt."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Md Rakibul Islam Rocky" },
+]
+keywords = ["computer-vision", "deep-learning", "pytorch", "triton", "cuda", "cutlass", "stencil-network"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "torch>=2.2.0",
+    "torchvision>=0.17.0",
+    "numpy>=1.24.0",
+    "Pillow>=9.5.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/rakibulrocky14/jenith-vision"
+Repository = "https://github.com/rakibulrocky14/jenith-vision"
+Issues = "https://github.com/rakibulrocky14/jenith-vision/issues"
+
+[project.optional-dependencies]
+kernels = [
+    "triton>=3.0.0",
+]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.setuptools]
+packages = ["jenith_vision", "jenith_vision.kernels"]
+
+[tool.setuptools.package-dir]
+jenith_vision = "."
+
+[tool.setuptools.package-data]
+"jenith_vision.kernels" = ["cuda/*.cu", "tuned/*.json", "tuned/README.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
