@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+title: "Jenith: Seeing Without Paying Attention"
+message: "If you use Jenith Vision, JenithOpt, or the fused Triton/CUDA/CUTLASS kernels in your research, please cite the preprint below."
+type: software
+authors:
+  - family-names: Rocky
+    given-names: Md Rakibul Islam
+    email: mdrirocky08@outlook.com
+    orcid: "https://orcid.org/0009-0006-7050-9808"
+repository-code: "https://github.com/rakibulrocky14/jenith-vision"
+url: "https://doi.org/10.5281/zenodo.25307065"
+doi: "10.5281/zenodo.25307065"
+license: Apache-2.0
+version: "3.4.0"
+date-released: "2026-12-17"
+keywords:
+  - computer vision
+  - vision backbone
+  - learned stencils
+  - attention-free
+  - depthwise convolution
+  - orthogonalized optimizer
+  - GPU kernels
+  - Triton
+  - CUDA
+  - CUTLASS
+preferred-citation:
+  type: article
+  title: "Jenith: Seeing Without Paying Attention"
+  authors:
+    - family-names: Rocky
+      given-names: Md Rakibul Islam
+      orcid: "https://orcid.org/0009-0006-7050-9808"
+  year: 2026
+  month: 12
+  doi: "10.5281/zenodo.25307065"
+  url: "https://doi.org/10.5281/zenodo.25307065"
+  notes: "Zenodo preprint (Version 1; concept DOI 10.5281/zenodo.25307064)."

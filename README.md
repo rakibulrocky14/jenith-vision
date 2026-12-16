@@ -1,6 +1,11 @@
 # Jenith Vision
 
-**Attention-free, SSM-free stencil-cascade vision backbone** (`JenithVisionNet`, flagship V3.4 `jenith_tiny` / `qH_cas`).
+[![Paper DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25307065.svg)](https://doi.org/10.5281/zenodo.25307065)
+[![Hugging Face Weights](https://img.shields.io/badge/%F0%9F%A4%97%20Weights-rocky1410%2Fjenith--vision-yellow)](https://huggingface.co/rocky1410/jenith-vision)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![ORCID](https://img.shields.io/badge/ORCID-0009--0006--7050--9808-A6CE39.svg)](https://orcid.org/0009-0006-7050-9808)
+
+Official implementation of **[Jenith: Seeing Without Paying Attention](https://doi.org/10.5281/zenodo.25307065)** — an **attention-free, SSM-free stencil-cascade vision backbone** (`JenithVisionNet`, flagship V3.4 `jenith_tiny`) paired with `JenithOpt` and fused Triton/CUDA/CUTLASS kernels.
 
 > **Scope note:** "Attention-free, SSM-free" applies strictly to **Jenith Vision** (this package). We do **not** claim "convolution-free": a learned per-channel 9-tap stencil is mathematically a 3×3 depthwise convolution, and the `PixelUnshuffle + Linear` stem equals a 4×4 stride-4 convolution. There are zero dense (cross-channel) spatial convolutions, zero attention layers, and zero Mamba/SSM/RNN layers.
 
@@ -98,12 +103,16 @@ print(logits.shape)  # (2, 1000)
 
 ### Loading Pretrained Checkpoints
 
-Saved V3.4 (`jenith_tiny` / `qH_cas`) and V3.3 (`jenith_v33` / `m2_gBs`) checkpoints load directly with `strict=True` and zero numerical drift:
+Verified ImageNet-1K `.safetensors` checkpoints (`80.20%` EMA `JenithOpt`, `79.24%` raw `AdamW` control, fixed-224 ablation, 10%-data model, and 3-stage `jenith_v33`) are hosted on Hugging Face at **[rocky1410/jenith-vision](https://huggingface.co/rocky1410/jenith-vision)** and load directly with `strict=True`:
 
 ```python
-ckpt = torch.load("path/to/jenith_tiny_in1k.pth", map_location="cpu", weights_only=False)
-model = build_jenith_vision("jenith_tiny", num_classes=1000)
-model.load_state_dict(ckpt["ema_state_dict"], strict=True)
+from huggingface_hub import hf_hub_download
+from safetensors.torch import load_file
+from jenith_vision import build_jenith_vision
+
+weights = hf_hub_download("rocky1410/jenith-vision", "jenith_tiny_in1k_ema.safetensors")
+model = build_jenith_vision("jenith_tiny", num_classes=1000).eval()
+model.load_state_dict(load_file(weights), strict=True)
 ```
 
 ### Training on ImageNet-1K
@@ -120,6 +129,22 @@ python -m jenith_vision.train_in1k \
 
 ```bash
 pytest
+```
+
+## Citation
+
+If you find Jenith Vision, `JenithOpt`, or the fused kernels useful in your research, please cite:
+
+```bibtex
+@article{rocky2026jenith,
+  title   = {Jenith: Seeing Without Paying Attention},
+  author  = {Rocky, Md Rakibul Islam},
+  year    = {2026},
+  month   = {12},
+  doi     = {10.5281/zenodo.25307065},
+  url     = {https://doi.org/10.5281/zenodo.25307065},
+  note    = {Zenodo preprint, Version 1 (concept DOI: 10.5281/zenodo.25307064)}
+}
 ```
 
 ## License

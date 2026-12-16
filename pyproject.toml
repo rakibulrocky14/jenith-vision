@@ -33,6 +33,8 @@ dependencies = [
 [project.urls]
 Homepage = "https://github.com/rakibulrocky14/jenith-vision"
 Repository = "https://github.com/rakibulrocky14/jenith-vision"
+Paper = "https://doi.org/10.5281/zenodo.25307065"
+Weights = "https://huggingface.co/rocky1410/jenith-vision"
 Issues = "https://github.com/rakibulrocky14/jenith-vision/issues"
 
 [project.optional-dependencies]
