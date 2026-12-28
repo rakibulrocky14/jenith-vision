@@ -1,5 +1,8 @@
 """PyTorch Hub entrypoints for Jenith Vision.
 
+Requires ``torch``, ``huggingface_hub``, and ``safetensors``
+(``pip install huggingface_hub safetensors``).
+
 Example:
     >>> import torch
     >>> model = torch.hub.load("rakibulrocky14/jenith-vision", "jenith_tiny", pretrained=True)
@@ -16,7 +19,7 @@ if _REPO_DIR not in sys.path:
 
 from jenith_vision import build_jenith_vision  # noqa: E402
 
-dependencies = ["torch", "torchvision", "numpy", "PIL", "huggingface_hub", "safetensors"]
+dependencies = ["torch", "huggingface_hub", "safetensors"]
 
 
 def _make_entrypoint(preset: str):

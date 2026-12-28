@@ -35,7 +35,7 @@ with torch.no_grad():
     logits = model(x)  # (2, 1000)
 ```
 
-Or load directly via **PyTorch Hub** without a separate `pip install`:
+Or load directly via **PyTorch Hub** without installing `jenith-vision` (requires `pip install huggingface_hub safetensors`):
 
 ```python
 import torch
@@ -46,7 +46,7 @@ model = torch.hub.load("rakibulrocky14/jenith-vision", "jenith_tiny", pretrained
 ### 2. Multi-Scale Backbone & Transfer Learning
 
 ```python
-from jenith_vision import JenithOpt, from_pretrained
+from jenith_vision import JenithOpt, from_pretrained, kernels
 
 # Load pretrained backbone and swap the classifier for a downstream 10-class task
 model = from_pretrained("jenith_tiny", num_classes=10)
