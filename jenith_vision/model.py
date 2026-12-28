@@ -1048,11 +1048,178 @@ class JenithBaseNet(nn.Module):
                 out = l2 if out is None else out + l2
         return out
 
+    @property
+    def feature_info(self) -> List[Dict[str, int]]:
+        """Per-stage channel counts and spatial downsampling strides (timm-style metadata)."""
+        patch = int(self.patch_embed.patch_size)
+        info: List[Dict[str, int]] = []
+        si = 0
+        for module in self.stages:
+            if isinstance(module, nn.ModuleList):
+                dim = int(module[0].norm1.normalized_shape[0])
+                info.append({"stage": si, "num_chs": dim, "reduction": patch * (2 ** si)})
+                si += 1
+        return info
+
+    @property
+    def num_features(self) -> int:
+        """Channel width of the final spatial feature map."""
+        return self.feature_info[-1]["num_chs"]
+
+    def forward_intermediates(
+        self,
+        x: torch.Tensor,
+        indices: Optional[Sequence[int]] = None,
+        output_fmt: str = "NCHW",
+        intermediates_only: bool = False,
+    ):
+        """Extract multi-scale spatial feature maps from each backbone stage.
+
+        Args:
+            x: Input image tensor of shape ``(B, C, H, W)``.
+            indices: Stage indices to return (default: all stages ``0..num_stages-1``).
+                Supports negative indices (e.g. ``[-2, -1]``).
+            output_fmt: ``"NCHW"`` (default, standard for FPN/detection/segmentation) or ``"NHWC"``.
+            intermediates_only: If ``True``, return only the list of stage feature tensors;
+                otherwise return ``(final_nhwc_features, intermediates)``.
+        """
+        fmt = output_fmt.upper()
+        if fmt not in ("NCHW", "NHWC"):
+            raise ValueError(f"output_fmt must be 'NCHW' or 'NHWC', got {output_fmt!r}")
+        if indices is None:
+            keep = set(range(self.num_stages))
+        else:
+            keep = {int(i) % self.num_stages for i in indices}
+
+        x = self.patch_embed(x)
+        pos_idx = 0
+        intermediates: List[torch.Tensor] = []
+        for module in self.stages:
+            if isinstance(module, nn.ModuleList):
+                x = self.stage_pos[pos_idx](x)
+                for block in module:
+                    x = block(x)
+                if pos_idx in keep:
+                    feat = x.permute(0, 3, 1, 2).contiguous() if fmt == "NCHW" else x
+                    intermediates.append(feat)
+                pos_idx += 1
+            else:
+                x = module(x)
+        if intermediates_only:
+            return intermediates
+        return x, intermediates
+
+    def forward_features(self, x: torch.Tensor) -> torch.Tensor:
+        """Run stem and all backbone stages, returning the final ``(B, H, W, C)`` feature map."""
+        x = self.patch_embed(x)
+        pos_idx = 0
+        for module in self.stages:
+            if isinstance(module, nn.ModuleList):
+                x = self.stage_pos[pos_idx](x)
+                for block in module:
+                    x = block(x)
+                pos_idx += 1
+            else:
+                x = module(x)
+        return x
+
+    def forward_head(
+        self,
+        x: torch.Tensor,
+        *,
+        taps: Optional[Dict[int, torch.Tensor]] = None,
+        pre_logits: bool = False,
+    ) -> torch.Tensor:
+        """Pool final ``(B, H, W, C)`` features and apply classifier head(s).
+
+        When ``pre_logits=True``, returns the pooled embedding immediately before ``head_fc``.
+        """
+        raw_last = x
+        if self.head_expand is not None:
+            x = F.silu(self.head_expand(x)).to(self.head_norm.weight.dtype)
+        parts = [x.mean(dim=(1, 2))]
+        if "gmp" in self.head_pool:
+            parts.append(x.amax(dim=(1, 2)))
+        if "std" in self.head_pool:
+            parts.append(x.std(dim=(1, 2), unbiased=False))
+        pooled = torch.cat(parts, dim=-1) if len(parts) > 1 else parts[0]
+        pooled = self.head_norm(pooled)
+        pooled = self.head_drop(pooled)
+        pooled = self.head_proj(pooled)
+        if pre_logits or isinstance(self.head_fc, nn.Identity):
+            return pooled
+        logits = self.head_fc(pooled)
+        want = self.tap_stages()
+        if want:
+            if taps is None:
+                if want == {self.num_stages - 1}:
+                    taps = {self.num_stages - 1: raw_last}
+                else:
+                    raise ValueError(
+                        f"forward_head requires stage taps {sorted(want)}; call model(x) or pass taps explicitly."
+                    )
+            logits = logits + self.extra_logits(taps).to(logits.dtype)
+        return logits
+
+    def reset_classifier(self, num_classes: int, dropout: Optional[float] = None) -> None:
+        """Replace classification head linear layers for transfer learning / fine-tuning.
+
+        Passing ``num_classes=0`` turns ``head_fc`` into ``nn.Identity()`` so ``model(x)``
+        returns the pooled global embedding directly.
+        """
+        num_classes = int(num_classes)
+        if num_classes < 0:
+            raise ValueError(f"num_classes must be >= 0, got {num_classes}")
+        if dropout is not None:
+            p = float(dropout)
+            self.head_drop.p = p
+            for dname in ("head_drop_cov", "head_drop_cov2", "head_drop_spp", "head_drop_ms", "aux_drop"):
+                mod = getattr(self, dname, None)
+                if mod is not None:
+                    mod.p = p
+
+        ref_param = next(self.parameters())
+        device, dtype = ref_param.device, ref_param.dtype
+        in_main = self.head_fc.in_features if isinstance(self.head_fc, nn.Linear) else (
+            self.head_hidden or self.head_norm.normalized_shape[0]
+        )
+        self.num_classes = num_classes
+        if num_classes == 0:
+            self.head_fc = nn.Identity()
+            for fname in ("head_fc_cov", "head_fc_cov2", "head_fc_ms", "head_fc_spp", "aux_fc"):
+                if getattr(self, fname, None) is not None:
+                    setattr(self, fname, None)
+            return
+
+        self.head_fc = nn.Linear(in_main, num_classes, device=device, dtype=dtype)
+        nn.init.trunc_normal_(self.head_fc.weight, std=0.02)
+        nn.init.zeros_(self.head_fc.bias)
+
+        for fname, norm_name in (
+            ("head_fc_cov", "head_norm_cov"),
+            ("head_fc_cov2", "head_norm_cov2"),
+            ("head_fc_ms", "head_norm_ms"),
+            ("head_fc_spp", "head_norm_spp"),
+        ):
+            norm_mod = getattr(self, norm_name, None)
+            if norm_mod is not None:
+                in_f = int(norm_mod.normalized_shape[0])
+                fc = nn.Linear(in_f, num_classes, device=device, dtype=dtype)
+                nn.init.zeros_(fc.weight)
+                nn.init.zeros_(fc.bias)
+                setattr(self, fname, fc)
+
+        if self.aux_norm is not None:
+            in_aux = int(self.aux_norm.normalized_shape[0])
+            self.aux_fc = nn.Linear(in_aux, num_classes, device=device, dtype=dtype)
+            nn.init.trunc_normal_(self.aux_fc.weight, std=0.02)
+            nn.init.zeros_(self.aux_fc.bias)
+
     def forward(self, x: torch.Tensor, return_aux: bool = False):
         x = self.patch_embed(x)
         pos_idx = 0
         aux_logits = None
-        want = self.tap_stages()
+        want = self.tap_stages() if not isinstance(self.head_fc, nn.Identity) else set()
         taps = {}
         for module in self.stages:
             if isinstance(module, nn.ModuleList):
@@ -1067,20 +1234,7 @@ class JenithBaseNet(nn.Module):
                 pos_idx += 1
             else:
                 x = module(x)
-        if self.head_expand is not None:
-            x = F.silu(self.head_expand(x)).to(self.head_norm.weight.dtype)
-        parts = [x.mean(dim=(1, 2))]
-        if "gmp" in self.head_pool:
-            parts.append(x.amax(dim=(1, 2)))
-        if "std" in self.head_pool:
-            parts.append(x.std(dim=(1, 2), unbiased=False))
-        pooled = torch.cat(parts, dim=-1) if len(parts) > 1 else parts[0]
-        pooled = self.head_norm(pooled)
-        pooled = self.head_drop(pooled)
-        pooled = self.head_proj(pooled)
-        logits = self.head_fc(pooled)
-        if taps:
-            logits = logits + self.extra_logits(taps).to(logits.dtype)
+        logits = self.forward_head(x, taps=taps if taps else None)
         if return_aux:
             return logits, aux_logits
         return logits
@@ -1512,18 +1666,58 @@ V34_CONFIGS = {
 }
 
 
-def build_jenith_vision(name: str = "jenith_tiny", num_classes: int = 1000, **overrides) -> JenithVisionNet:
-    """Build a `JenithVisionNet` from a named preset (default: flagship `jenith_tiny` / `qH_cas`)."""
+def build_jenith_vision(
+    name: str = "jenith_tiny",
+    num_classes: int = 1000,
+    *,
+    pretrained: bool = False,
+    pretrained_variant: str = "ema",
+    map_location: str | torch.device = "cpu",
+    **overrides,
+) -> JenithVisionNet:
+    """Build a `JenithVisionNet` from a named preset (default: flagship `jenith_tiny` / `qH_cas`).
+
+    Set ``pretrained=True`` to download and load verified ImageNet-1K ``.safetensors``
+    weights from Hugging Face (``rocky1410/jenith-vision``). If ``num_classes != 1000``
+    with ``pretrained=True``, the 1,000-class checkpoint is loaded cleanly with
+    ``strict=True`` and the classifier head is then replaced via ``reset_classifier``.
+    """
+    if pretrained:
+        from .hub import load_pretrained_weights
+
+        build_classes = 1000
+        cfg = JenithVisionConfig.from_preset(name, num_classes=build_classes, **overrides)
+        model = JenithVisionNet(cfg)
+        load_pretrained_weights(model, name=name, variant=pretrained_variant, map_location=map_location, strict=True)
+        if int(num_classes) != build_classes:
+            model.reset_classifier(int(num_classes))
+        return model
+
     cfg = JenithVisionConfig.from_preset(name, num_classes=num_classes, **overrides)
     return JenithVisionNet(cfg)
 
 
-def build_v33(name: str = "m2_gBs", num_classes: int = 1000, **overrides) -> JenithVisionNet33:
+def build_v33(
+    name: str = "m2_gBs",
+    num_classes: int = 1000,
+    *,
+    pretrained: bool = False,
+    map_location: str | torch.device = "cpu",
+    **overrides,
+) -> JenithVisionNet33:
     """Build a three-stage V3.3 `JenithVisionNet33` (used by Jenith-Video `m2_gBs` trunk)."""
     cfg = dict(V33_CONFIGS[name])
-    cfg.update(num_classes=num_classes)
+    build_classes = 1000 if pretrained else num_classes
+    cfg.update(num_classes=build_classes)
     cfg.update(overrides)
-    return JenithVisionNet33(**cfg)
+    model = JenithVisionNet33(**cfg)
+    if pretrained:
+        from .hub import load_pretrained_weights
+
+        load_pretrained_weights(model, name="jenith_v33", variant="ema", map_location=map_location, strict=True)
+        if int(num_classes) != build_classes:
+            model.reset_classifier(int(num_classes))
+    return model
 
 
 build_v34 = build_jenith_vision

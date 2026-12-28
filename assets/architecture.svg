@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 470" width="1160" height="470" role="img" aria-label="Jenith Vision Architecture Schematic">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#0f1419"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1447e6"/>
+    </marker>
+    <marker id="arrMuted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <!-- Gallery-white architectural drafting sheet (crisp in GitHub Light & Dark) -->
+  <rect x="0.75" y="0.75" width="1158.5" height="468.5" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+
+  <!-- Editorial Masthead (Zero decorative pills or eyebrow kickers) -->
+  <text x="36" y="44" fill="#0f1419" font-family="'Helvetica Neue', Helvetica, -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.03em">Jenith Vision</text>
+  <text x="186" y="44" fill="#52606d" font-family="'Helvetica Neue', Helvetica, -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="14" font-weight="400">Attention-free, SSM-free stencil-cascade backbone (jenith_tiny)</text>
+
+  <!-- Right-aligned plain typographic specs (tabular, zero pill chrome) -->
+  <text x="1124" y="43" text-anchor="end" fill="#0f1419" font-family="'Helvetica Neue', Helvetica, -apple-system, Arial, sans-serif" font-size="13" font-weight="600">28.47M params   ·   3.37 GMACs @ 224 px   ·   80.20% ImageNet-1K EMA</text>
+
+  <line x1="36" y1="62" x2="1124" y2="62" stroke="#0f1419" stroke-width="1.2"/>
+
+  <!-- ===================================================================== -->
+  <!-- TOP SECTION: HIERARCHICAL PYRAMID (y = 84 .. 292)                     -->
+  <!-- Stage heights shrink proportionally: 56x56 -> 28x28 -> 14x14 -> 7x7   -->
+  <!-- ===================================================================== -->
+
+  <!-- Input Image (224x224x3) -->
+  <g transform="translate(36, 128)">
+    <!-- Subtle 3-channel stacked drafting planes -->
+    <rect x="8" y="8" width="66" height="66" fill="#f6f8fa" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="4" y="4" width="66" height="66" fill="#f6f8fa" stroke="#94a3b8" stroke-width="1"/>
+    <rect x="0" y="0" width="66" height="66" fill="#ffffff" stroke="#0f1419" stroke-width="1.3"/>
+    <!-- Subtle 4x4 patch grid inside input -->
+    <path d="M16.5 0V66 M33 0V66 M49.5 0V66 M0 16.5H66 M0 33H66 M0 49.5H66" stroke="#e2e8f0" stroke-width="0.8"/>
+    <rect x="16.5" y="16.5" width="16.5" height="16.5" fill="#eef2ff" stroke="#1447e6" stroke-width="1"/>
+    <text x="33" y="92" text-anchor="middle" fill="#0f1419" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600">RGB Input</text>
+    <text x="33" y="108" text-anchor="middle" fill="#52606d" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">224×224×3</text>
+  </g>
+
+  <!-- Stem Connector -->
+  <line x1="116" y1="162" x2="178" y2="162" stroke="#0f1419" stroke-width="1.3" marker-end="url(#arr)"/>
+  <text x="147" y="148" text-anchor="middle" fill="#0f1419" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600">Unshuffle 4</text>
+  <text x="147" y="178" text-anchor="middle" fill="#52606d" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">Linear+LN</text>
+
+  <!-- Stage 0 (56x56, C=96, x3) — tallest slab -->
+  <g transform="translate(186, 86)">
+    <rect x="0" y="0" width="142" height="152" fill="#f6f8fa" stroke="#0f1419" stroke-width="1.3"/>
+    <line x1="0" y1="34" x2="142" y2="34" stroke="#d0d7de" stroke-width="1"/>
+    <text x="12" y="22" fill="#0f1419" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="700">Stage 0</text>
+    <text x="130" y="22" text-anchor="end" fill="#52606d" font-family="ui-monospace, monospace" font-size="11" font-weight="600">×3</text>
+    <text x="12" y="54" fill="#0f1419" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600">56×56 × 96</text>
+    <text x="12" y="76" fill="#334155" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5">9-tap stencil (d=1, 2)</text>
+    <text x="12" y="94" fill="#334155" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5">Global FiLM gating</text>
+    <text x="12" y="112" fill="#334155" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5">SwiGLU 1.5× + LS</text>
+    <!-- Minimalist 3x3 stencil glyph -->
+    <g transform="translate(12, 124)">
+      <rect x="0" y="0" width="18" height="18" fill="#ffffff" stroke="#94a3b8" stroke-width="0.8"/>
+      <circle cx="4" cy="4" r="1.4" fill="#52606d"/><circle cx="9" cy="4" r="1.4" fill="#52606d"/><circle cx="14" cy="4" r="1.4" fill="#52606d"/>
+      <circle cx="4" cy="9" r="1.4" fill="#52606d"/><circle cx="9" cy="9" r="1.8" fill="#0f1419"/><circle cx="14" cy="9" r="1.4" fill="#52606d"/>
+      <circle cx="4" cy="14" r="1.4" fill="#52606d"/><circle cx="9" cy="14" r="1.4" fill="#52606d"/><circle cx="14" cy="14" r="1.4" fill="#52606d"/>
+      <text x="25" y="13" fill="#52606d" font-family="ui-monospace, monospace" font-size="9.5">depthwise 3×3</text>
+    </g>
+  </g>
+
+  <!-- Merge 0->1 -->
+  <line x1="328" y1="162" x2="366" y2="162" stroke="#0f1419" stroke-width="1.3" marker-end="url(#arr)"/>
+  <text x="347" y="152" text-anchor="middle" fill="#52606d" font-family="ui-monospace, monospace" font-size="9.5">2×2</text>
+
+  <!-- Stage 1 (28x28, C=192, x5) — slightly shorter -->
+  <g transform="translate(374, 96)">
+    <rect x="0" y="0" width="142" height="132" fill="#f6f8fa" stroke="#0f1419" stroke-width="1.3"/>
+    <line x1="0" y1="34" x2="142" y2="34" stroke="#d0d7de" stroke-width="1"/>
+    <text x="12" y="22" fill="#0f1419" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="700">Stage 1</text>
+    <text x="130" y="22" text-anchor="end" fill="#52606d" font-family="ui-monospace, monospace" font-size="11" font-weight="600">×5</text>
+    <text x="12" y="54" fill="#0f1419" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600">28×28 × 192</text>
+    <text x="12" y="76" fill="#334155" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5">9-tap stencil (d=1, 2)</text>
+    <text x="12" y="94" fill="#334155" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5">Global FiLM gating</text>
+    <text x="12" y="112" fill="#334155" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5">SwiGLU 1.5× + LS</text>
+  </g>
+
+  <!-- Merge 1->2 -->
+  <line x1="516" y1="162" x2="554" y2="162" stroke="#1447e6" stroke-width="1.5" marker-end="url(#arrBlue)"/>
+  <text x="535" y="152" text-anchor="middle" fill="#1447e6" font-family="ui-monospace, monospace" font-size="9.5" font-weight="600">2×2</text>
+
+  <!-- Stage 2 (14x14, C=384, x12) — Cobalt architectural emphasis for signature CascadeBlock -->
+  <g transform="translate(562, 102)">
+    <rect x="0" y="0" width="162" height="120" fill="#eef2ff" stroke="#1447e6" stroke-width="1.6"/>
+    <line x1="0" y1="34" x2="162" y2="34" stroke="#c7d2fe" stroke-width="1"/>
+    <text x="12" y="22" fill="#1447e6" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="700">Stage 2</text>
+    <text x="150" y="22" text-anchor="end" fill="#1447e6" font-family="ui-monospace, monospace" font-size="11" font-weight="700">×12</text>
+    <text x="12" y="54" fill="#0f1419" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">14×14 × 384</text>
+    <text x="12" y="75" fill="#1e293b" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5">CascadeBlock · B3 (1, 2)</text>
+    <text x="12" y="93" fill="#1e293b" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5">Split cas_a / cas_b read</text>
+    <text x="12" y="110" fill="#1447e6" font-family="ui-monospace, monospace" font-size="9.5">14×14 receptive field</text>
+  </g>
+
+  <!-- Merge 2->3 -->
+  <line x1="724" y1="162" x2="762" y2="162" stroke="#1447e6" stroke-width="1.5" marker-end="url(#arrBlue)"/>
+  <text x="743" y="152" text-anchor="middle" fill="#1447e6" font-family="ui-monospace, monospace" font-size="9.5" font-weight="600">2×2</text>
+
+  <!-- Stage 3 (7x7, C=768, x3) -->
+  <g transform="translate(770, 108)">
+    <rect x="0" y="0" width="146" height="108" fill="#eef2ff" stroke="#1447e6" stroke-width="1.6"/>
+    <line x1="0" y1="34" x2="146" y2="34" stroke="#c7d2fe" stroke-width="1"/>
+    <text x="12" y="22" fill="#1447e6" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="700">Stage 3</text>
+    <text x="135" y="22" text-anchor="end" fill="#1447e6" font-family="ui-monospace, monospace" font-size="11" font-weight="700">×3</text>
+    <text x="12" y="54" fill="#0f1419" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">7×7 × 768</text>
+    <text x="12" y="75" fill="#1e293b" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5">CascadeBlock · B3 (1, 2)</text>
+    <text x="12" y="93" fill="#1e293b" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5">SwiGLU 2.0× + LS</text>
+  </g>
+
+  <!-- Split to Dual Readout Head -->
+  <path d="M 916 162 L 944 162 L 944 128 L 966 128" fill="none" stroke="#0f1419" stroke-width="1.3" marker-end="url(#arr)"/>
+  <path d="M 944 162 L 944 196 L 966 196" fill="none" stroke="#1447e6" stroke-width="1.3" marker-end="url(#arrBlue)"/>
+
+  <!-- Head Branch 1: GAP + GMP -->
+  <g transform="translate(972, 100)">
+    <rect x="0" y="0" width="152" height="54" fill="#f6f8fa" stroke="#0f1419" stroke-width="1.3"/>
+    <text x="12" y="22" fill="#0f1419" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700">GAP + GMP Head</text>
+    <text x="12" y="40" fill="#52606d" font-family="ui-monospace, monospace" font-size="10.5">1,536 → 1,000 logits</text>
+  </g>
+
+  <!-- Plus sign -->
+  <text x="1048" y="166" text-anchor="middle" fill="#0f1419" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700">+</text>
+
+  <!-- Head Branch 2: Cov64 -->
+  <g transform="translate(972, 172)">
+    <rect x="0" y="0" width="152" height="60" fill="#eef2ff" stroke="#1447e6" stroke-width="1.4"/>
+    <text x="12" y="22" fill="#1447e6" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700">Cov64 Pooling</text>
+    <text x="12" y="38" fill="#1e293b" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11">Newton-Schulz √Σ</text>
+    <text x="12" y="52" fill="#52606d" font-family="ui-monospace, monospace" font-size="10">2,080 → 1,000 logits</text>
+  </g>
+
+  <!-- Multi-scale Feature Pyramid Tap Line (clean drafting dimension rail) -->
+  <line x1="257" y1="238" x2="257" y2="274" stroke="#64748b" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="445" y1="228" x2="445" y2="274" stroke="#64748b" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="643" y1="222" x2="643" y2="274" stroke="#1447e6" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="843" y1="216" x2="843" y2="274" stroke="#1447e6" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="257" y1="274" x2="843" y2="274" stroke="#64748b" stroke-width="1.2"/>
+  <circle cx="257" cy="274" r="2.8" fill="#0f1419"/>
+  <circle cx="445" cy="274" r="2.8" fill="#0f1419"/>
+  <circle cx="643" cy="274" r="2.8" fill="#1447e6"/>
+  <circle cx="843" cy="274" r="2.8" fill="#1447e6"/>
+  <text x="550" y="293" text-anchor="middle" fill="#52606d" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">forward_intermediates(x, output_fmt="NCHW")  →  [(96, 56, 56), (192, 28, 28), (384, 14, 14), (768, 7, 7)]</text>
+
+  <!-- Divider separating top architecture from bottom CascadeBlock detail -->
+  <line x1="36" y1="316" x2="1124" y2="316" stroke="#d0d7de" stroke-width="1"/>
+
+  <!-- ===================================================================== -->
+  <!-- BOTTOM SECTION: INSIDE CASCADEBLOCK (Left) + KEY MECHANICS (Right)    -->
+  <!-- ===================================================================== -->
+
+  <!-- Left: Real CascadeBlock Dataflow Schematic -->
+  <text x="36" y="344" fill="#0f1419" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">Inside CascadeBlock (Stages 2–3)</text>
+  <text x="274" y="344" fill="#52606d" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12">Multi-scale spatial context feeds the SwiGLU gate and value paths separately</text>
+
+  <!-- Linear flow: x -> LN -> Stencil d=1 -> Stencil d=2 -> Split (cas_a / cas_b) -> SwiGLU -> +x -->
+  <g transform="translate(36, 364)">
+    <rect x="0" y="18" width="54" height="36" fill="#f6f8fa" stroke="#0f1419" stroke-width="1.2"/>
+    <text x="27" y="40" text-anchor="middle" fill="#0f1419" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">LN(x)</text>
+
+    <line x1="54" y1="36" x2="82" y2="36" stroke="#0f1419" stroke-width="1.2" marker-end="url(#arr)"/>
+
+    <rect x="88" y="14" width="112" height="44" fill="#eef2ff" stroke="#1447e6" stroke-width="1.3"/>
+    <text x="144" y="33" text-anchor="middle" fill="#1447e6" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700">B3 Stencil d=1</text>
+    <text x="144" y="49" text-anchor="middle" fill="#52606d" font-family="ui-monospace, monospace" font-size="10">h₁ (3×3 local)</text>
+
+    <line x1="200" y1="36" x2="228" y2="36" stroke="#1447e6" stroke-width="1.2" marker-end="url(#arrBlue)"/>
+
+    <rect x="234" y="14" width="112" height="44" fill="#eef2ff" stroke="#1447e6" stroke-width="1.3"/>
+    <text x="290" y="33" text-anchor="middle" fill="#1447e6" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700">B3 Stencil d=2</text>
+    <text x="290" y="49" text-anchor="middle" fill="#52606d" font-family="ui-monospace, monospace" font-size="10">h₂ (7×7 wide)</text>
+
+    <!-- Branching into cas_a (Gate) and cas_b (Value) -->
+    <path d="M 346 36 L 372 36 L 372 16 L 398 16" fill="none" stroke="#1447e6" stroke-width="1.2" marker-end="url(#arrBlue)"/>
+    <path d="M 372 36 L 372 56 L 398 56" fill="none" stroke="#0f1419" stroke-width="1.2" marker-end="url(#arr)"/>
+
+    <rect x="404" y="0" width="138" height="31" fill="#ffffff" stroke="#1447e6" stroke-width="1.2"/>
+    <text x="473" y="20" text-anchor="middle" fill="#1447e6" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600">cas_a(h₀,h₁,h₂) → G</text>
+
+    <rect x="404" y="41" width="138" height="31" fill="#ffffff" stroke="#0f1419" stroke-width="1.2"/>
+    <text x="473" y="61" text-anchor="middle" fill="#0f1419" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600">cas_b(h₀,h₁,h₂) → V</text>
+
+    <path d="M 542 16 L 566 16 L 566 36 L 584 36" fill="none" stroke="#1447e6" stroke-width="1.2" marker-end="url(#arrBlue)"/>
+    <path d="M 542 56 L 566 56 L 566 36" fill="none" stroke="#0f1419" stroke-width="1.2"/>
+
+    <rect x="590" y="14" width="134" height="44" fill="#f6f8fa" stroke="#0f1419" stroke-width="1.3"/>
+    <text x="657" y="33" text-anchor="middle" fill="#0f1419" font-family="ui-monospace, monospace" font-size="11" font-weight="700">SiLU(G) ⊙ V</text>
+    <text x="657" y="49" text-anchor="middle" fill="#52606d" font-family="ui-monospace, monospace" font-size="10">W_out · LS + x</text>
+  </g>
+
+  <!-- Vertical hairline divider -->
+  <line x1="786" y1="330" x2="786" y2="444" stroke="#d0d7de" stroke-width="1"/>
+
+  <!-- Right: Clean typographic summary (zero boxes/badges) -->
+  <text x="812" y="346" fill="#0f1419" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">Training &amp; Kernels</text>
+  <text x="812" y="370" fill="#0f1419" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="600">JenithOpt</text>
+  <text x="876" y="370" fill="#52606d" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12">Unit-balanced Newton-Schulz (+1.04 pp EMA)</text>
+  <text x="812" y="394" fill="#0f1419" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="600">Fused Ops</text>
+  <text x="880" y="394" fill="#52606d" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12">Triton · CUDA ring · CUTLASS EVT / WGMMA</text>
+  <text x="812" y="418" fill="#0f1419" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="600">Exact Parity</text>
+  <text x="890" y="418" fill="#52606d" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12">0.00–0.02 pp diff on 10k ImageNet-1K val</text>
+  <text x="812" y="440" fill="#52606d" font-family="ui-monospace, monospace" font-size="10.5">0 dense spatial convs · 0 attention · 0 SSM/RNN</text>
+</svg>

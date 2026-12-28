@@ -33,6 +33,19 @@ from .model import (
     count_macs,
     stencil9,
 )
+from .hub import (
+    DEFAULT_HF_REPO,
+    IMAGENET_MEAN,
+    IMAGENET_STD,
+    PRETRAINED_CHECKPOINTS,
+    PretrainedCheckpointSpec,
+    download_checkpoint,
+    from_pretrained,
+    get_imagenet_transforms,
+    list_pretrained,
+    load_pretrained_weights,
+    resolve_checkpoint_spec,
+)
 from .optim import JenithOpt, build_optimizer, jenith_param_types
 
 __all__ = [
@@ -69,4 +82,15 @@ __all__ = [
     "JenithOpt",
     "build_optimizer",
     "jenith_param_types",
+    "DEFAULT_HF_REPO",
+    "IMAGENET_MEAN",
+    "IMAGENET_STD",
+    "PRETRAINED_CHECKPOINTS",
+    "PretrainedCheckpointSpec",
+    "from_pretrained",
+    "load_pretrained_weights",
+    "download_checkpoint",
+    "list_pretrained",
+    "resolve_checkpoint_spec",
+    "get_imagenet_transforms",
 ]

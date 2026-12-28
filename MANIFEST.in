@@ -1,4 +1,5 @@
-include LICENSE README.md BENCHMARKS.md requirements.txt
-recursive-include kernels/cuda *.cu
-recursive-include kernels/tuned *.json *.md
+include LICENSE README.md BENCHMARKS.md CHANGELOG.md CITATION.cff CONTRIBUTING.md requirements.txt hubconf.py
+recursive-include jenith_vision/kernels/cuda *.cu
+recursive-include jenith_vision/kernels/tuned *.json *.md
+recursive-include examples *.py
 recursive-include tests *.py
