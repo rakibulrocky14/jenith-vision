@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "jenith-vision"
-version = "1.0.0"
+version = "1.1.0"
 description = "Attention-free, SSM-free stencil-cascade vision backbone with custom Triton/CUDA/CUTLASS kernels and JenithOpt."
 readme = "README.md"
 license = "Apache-2.0"
@@ -51,7 +51,7 @@ dev = [
 packages = ["jenith_vision", "jenith_vision.kernels"]
 
 [tool.setuptools.package-data]
-"jenith_vision.kernels" = ["cuda/*.cu", "tuned/*.json", "tuned/README.md"]
+"jenith_vision.kernels" = ["README.md", "cuda/*.cu", "tuned/*.json", "tuned/README.md"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

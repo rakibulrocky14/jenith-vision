@@ -2,6 +2,19 @@
 
 All notable changes to **Jenith Vision** are documented here.
 
+## [1.1.0] - 2026-12-28
+
+Developer ergonomics, modular package internals, and fused backbone feature extraction.
+
+### Added
+- **Fused `forward_features()` & `forward_intermediates()`:** `kernels.optimize(model)` (both `fused4`/`fused5` training and `infer5` inference) now accelerates multi-scale feature extraction (`forward_intermediates` in `NCHW` or `NHWC`) and `forward_features()` — not only classification `forward()`.
+- **Standalone Modular Architecture Files:** Split `model.py` into clean, readable modules — `jenith_vision/stencils.py`, `jenith_vision/blocks.py` (with direct `CascadeBlock(dim=...)` construction), and `jenith_vision/configs.py` — while preserving 100% backwards-compatible re-exports from `jenith_vision.model` and bit-exact `state_dict` keys.
+- **Kernel Dispatch & Fast-Path Width Docs:** Added `jenith_vision/kernels/README.md` mapping the entire kernel stack by role and documenting exact fast-path channel widths for Triton vs Hopper/Blackwell CUDA megakernels, plus matching documentation in `README.md`.
+
+### Fixed
+- **Fused `num_classes=0` Embedding Mode:** Fixed `fused4.py` and `infer5.py` to infer parameter dtype from `patch_embed.proj.weight` rather than `head_fc.weight` so `reset_classifier(0)` backbones run cleanly on fused kernels and `count_macs()`.
+- **PyPI README Visuals:** Switched README image URLs to absolute raw GitHub URLs so architecture and benchmark graphics render on PyPI as well as GitHub.
+
 ## [1.0.0] - 2026-12-28
 
 First official public release of **Jenith Vision** (`pip install jenith-vision`).

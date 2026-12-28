@@ -58,6 +58,53 @@ def _forward(self, x, return_aux=False):
     return out
 
 
+def _normalize_intermediates_args(model, indices, output_fmt):
+    fmt = output_fmt.upper()
+    if fmt not in ("NCHW", "NHWC"):
+        raise ValueError(f"output_fmt must be 'NCHW' or 'NHWC', got {output_fmt!r}")
+    n = model.num_stages
+    keep = set(range(n)) if indices is None else {int(i) % n for i in indices}
+    return keep, fmt
+
+
+def _forward_features(self, x):
+    st = self.__dict__.get("_zk")
+    if st is None or not st["enabled"]:
+        return type(self).forward_features(self, x)
+    ops = _ops4(st["backend"])
+    if not x.is_cuda and not getattr(ops, "CPU_OK", False):
+        from . import emu4
+        ops = emu4
+    out = fused_forward4(self, st["plan"], ops, x, True, st, return_features=True)
+    if out is None:
+        st["fallbacks"] += 1
+        return type(self).forward_features(self, x)
+    return out
+
+
+def _forward_intermediates(self, x, indices=None, output_fmt="NCHW", intermediates_only=False):
+    keep, fmt = _normalize_intermediates_args(self, indices, output_fmt)
+    st = self.__dict__.get("_zk")
+    if st is None or not st["enabled"]:
+        return type(self).forward_intermediates(
+            self, x, indices=indices, output_fmt=output_fmt, intermediates_only=intermediates_only,
+        )
+    ops = _ops4(st["backend"])
+    if not x.is_cuda and not getattr(ops, "CPU_OK", False):
+        from . import emu4
+        ops = emu4
+    out = fused_forward4(
+        self, st["plan"], ops, x, True, st,
+        return_intermediates=(keep, fmt, bool(intermediates_only)),
+    )
+    if out is None:
+        st["fallbacks"] += 1
+        return type(self).forward_intermediates(
+            self, x, indices=indices, output_fmt=output_fmt, intermediates_only=intermediates_only,
+        )
+    return out
+
+
 def patch_jenith34(model, backend="auto", ffn="kernel", m2="torch", strict=True, cascade="kernel", auto_graph=False):
     """Route `model.forward` through the fused Jenith Vision path. Returns `model`.
     cascade="kernel": cascade-read blocks the kernels cover run in mode "cas4"; "auto": through the autograd core."""
@@ -89,6 +136,8 @@ def patch_jenith34(model, backend="auto", ffn="kernel", m2="torch", strict=True,
     }
     object.__setattr__(model, "_zk", st)
     object.__setattr__(model, "forward", types.MethodType(_forward, model))
+    object.__setattr__(model, "forward_features", types.MethodType(_forward_features, model))
+    object.__setattr__(model, "forward_intermediates", types.MethodType(_forward_intermediates, model))
     if auto_graph:
         from .graph import AutoGraph
         st["autograph"] = AutoGraph()

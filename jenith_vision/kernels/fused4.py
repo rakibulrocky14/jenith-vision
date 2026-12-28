@@ -407,13 +407,16 @@ def merge_moment_term(mg, ops, x, br, amp, grad, mode):
         return lin(s, mg.m2_Q.weight.to(s.dtype) if not amp else mg.m2_Q.weight)
 
 
-def fused_forward(model, plan, ops, img, fuse_transitions=True, state=None):
-    """Jenith Vision replacement for JenithVisionNet.forward (logits only); None = caller falls back."""
+def fused_forward(
+    model, plan, ops, img, fuse_transitions=True, state=None,
+    *, return_features=False, return_intermediates=None,
+):
+    """Jenith Vision fused forward (logits, final features, or multi-stage intermediates); None = caller falls back."""
     dev = img.device
     amp = dev.type == "cuda" and torch.is_autocast_enabled("cuda")
     if amp and torch.get_autocast_dtype("cuda") != torch.bfloat16:
         return None
-    wd = model.head_fc.weight.dtype
+    wd = model.patch_embed.proj.weight.dtype
     if img.dtype != wd or img.ndim != 4:
         return None
     br = _f.FORCE_BR or (torch.bfloat16 if amp else wd)
@@ -443,8 +446,11 @@ def fused_forward(model, plan, ops, img, fuse_transitions=True, state=None):
         return cast_weight(w, br, transposed)
 
     x = h = gsum = None
-    want = model.tap_stages() if hasattr(model, "tap_stages") else ()
+    need_head = (not return_features) and (return_intermediates is None)
+    is_identity_head = isinstance(model.head_fc, torch.nn.Identity)
+    want = model.tap_stages() if (need_head and not is_identity_head and hasattr(model, "tap_stages")) else ()
     taps = {}
+    intermediates = [] if return_intermediates is not None else None
     ac_off = torch.autocast("cuda", enabled=False) if amp else nullcontext()
     with ac_off:
         scales = None
@@ -540,14 +546,26 @@ def fused_forward(model, plan, ops, img, fuse_transitions=True, state=None):
                     x, h, gsum = out
                 else:
                     x, h, gsum = out, None, None
+            if return_intermediates is not None:
+                keep, fmt, _ = return_intermediates
+                if si in keep:
+                    feat = x.permute(0, 3, 1, 2).contiguous() if fmt == "NCHW" else x
+                    intermediates.append(feat)
             if si in want:
                 taps[si] = x
             if st["merge"] is not None:
                 H, W = H // 2, W // 2
+        if return_features:
+            return x
+        if return_intermediates is not None:
+            _, _, intermediates_only = return_intermediates
+            return intermediates if intermediates_only else (x, intermediates)
         pooled = HeadFn.apply(ops, x) if grad else ops.head_fwd(x)
     pooled = model.head_norm(pooled)
     pooled = model.head_drop(pooled)
     pooled = model.head_proj(pooled)
+    if is_identity_head:
+        return pooled
     logits = model.head_fc(pooled)
     if taps:
         logits = logits + model.extra_logits(taps).to(logits.dtype)

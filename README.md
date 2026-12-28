@@ -13,7 +13,7 @@ Official implementation of **[Jenith: Seeing Without Paying Attention](https://d
 > **Scope note:** "Attention-free, SSM-free" applies strictly to **Jenith Vision** (this package). We do **not** claim "convolution-free": a learned per-channel 9-tap stencil is mathematically a 3×3 depthwise convolution, and the `PixelUnshuffle + Linear` stem equals a 4×4 stride-4 convolution. There are zero dense (cross-channel) spatial convolutions, zero attention layers, and zero Mamba/SSM/RNN layers.
 
 <p align="center">
-  <img src="assets/architecture.svg" alt="Jenith Vision Architecture Schematic" width="100%">
+  <img src="https://raw.githubusercontent.com/rakibulrocky14/jenith-vision/main/assets/architecture.svg" alt="Jenith Vision Architecture Schematic" width="100%">
 </p>
 
 ## Quickstart
@@ -50,6 +50,7 @@ from jenith_vision import JenithOpt, from_pretrained
 
 # Load pretrained backbone and swap the classifier for a downstream 10-class task
 model = from_pretrained("jenith_tiny", num_classes=10)
+model = kernels.optimize(model)  # accelerates forward(), forward_features(), and forward_intermediates()
 
 # Extract FPN-ready NCHW feature pyramids: (96, 56²), (192, 28²), (384, 14²), (768, 7²)
 final_nhwc, pyramid = model.forward_intermediates(x, output_fmt="NCHW")
@@ -58,6 +59,25 @@ embedding = model.forward_head(final_nhwc, pre_logits=True)
 # Fine-tune with JenithOpt
 opt = JenithOpt(model, lr=1e-3, weight_decay=0.05)
 ```
+
+### 3. Build Custom Models & Reuse Standalone Blocks
+
+You can customize widths/depths with `JenithVisionConfig`, or drop standalone Jenith blocks directly into your own PyTorch networks:
+
+```python
+from jenith_vision import JenithVisionConfig, JenithVisionNet
+from jenith_vision.blocks import CascadeBlock, JenithVisionBlock
+from jenith_vision.stencils import PatchEmbed, PatchMerge
+
+# Custom 4-stage network (uses widths compatible with Hopper/Blackwell fast paths)
+cfg = JenithVisionConfig(dims=[96, 192, 384, 768], depths=[2, 4, 8, 2], num_classes=20)
+custom_net = JenithVisionNet(cfg)
+
+# Or compose standalone blocks on (B, H, W, C) token grids
+blk = CascadeBlock(dim=384, expansion=1.5, cas_dils=(1, 2))
+```
+
+> **Custom-width fast-path note:** On CUDA GPUs, `kernels.optimize(model)` accelerates any width on the portable Triton path (as long as `patch_mlp=False`, `head_pool="gap_gmp"`, `stencil_backend="depthwise"`, `gate_groups=0`, `fast_branch_dtype=True`, and spatial dims divide evenly by `patch_size * 2^(num_stages - 1)`). To also hit the exact-width **Hopper (`sm_90a`) / Blackwell (`sm_100a`) CUDA/CUTLASS megakernels**, pick stage widths from `{96, 128, 176, 192, 256, 320, 352, 384, 512, 640, 704, 768, 1024, 1280, 1408, 1536, 2048, 2560, 3072}` — other widths fall back cleanly per-op to Triton (or to stock PyTorch on CPU/MPS). See [jenith_vision/kernels/README.md](jenith_vision/kernels/README.md) for the full kernel dispatch map.
 
 ## Architecture Overview
 
@@ -69,12 +89,24 @@ opt = JenithOpt(model, lr=1e-3, weight_decay=0.05)
 - **Classifier Head:** `GAP + GMP` combined with a Newton-Schulz matrix-square-root second-order covariance pooling head (`cov_dim=64`).
 - **Optimizer (`JenithOpt`):** Per-type steepest-descent update rule applying unit-balanced Newton-Schulz orthogonalized momentum to dense per-token matrices and fused AdamW to norms, biases, stencils, FiLM, and heads.
 
+### Package Structure
+
+| Module | Contents |
+|---|---|
+| `jenith_vision/stencils.py` | `stencil9`, `b3_taps`, `PatchEmbed`, `PatchMerge`, `StagePosition`, `DropPath` |
+| `jenith_vision/blocks.py` | Standalone `JenithBaseBlock`, `JenithVisionBlock`, and `CascadeBlock` modules |
+| `jenith_vision/configs.py` | `JenithVisionConfig` dataclass and canonical preset tables |
+| `jenith_vision/model.py` | `JenithBaseNet`, `JenithVisionNet`, `build_jenith_vision`, `count_macs`, `check_rules` |
+| `jenith_vision/hub.py` | `from_pretrained()`, `list_pretrained()`, `get_imagenet_transforms()` |
+| `jenith_vision/optim.py` | `JenithOpt` unit-balanced orthogonalized optimizer |
+| `jenith_vision/kernels/` | Fused Triton/CUDA/CUTLASS backend — see [kernels/README.md](jenith_vision/kernels/README.md) |
+
 ## Verified Results Summary
 
 All numbers are from verified, reproducible runs (see [BENCHMARKS.md](BENCHMARKS.md) for the complete experimental ledger, scaling tables, and caveats).
 
 <p align="center">
-  <img src="assets/benchmarks.png" alt="Jenith Vision Convergence and Fused GPU Throughput" width="100%">
+  <img src="https://raw.githubusercontent.com/rakibulrocky14/jenith-vision/main/assets/benchmarks.png" alt="Jenith Vision Convergence and Fused GPU Throughput" width="100%">
 </p>
 
 ### ImageNet-1K (50-Epoch Fixed-Budget Protocol, Identical Recipe)

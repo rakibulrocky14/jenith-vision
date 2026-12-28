@@ -21,8 +21,13 @@ from . import h100 as _H
 from . import triton_ops4 as O4
 from . import triton_ops5 as O5
 from .fused import _stage_pos
-from .patch4 import _forward as _forward4
-from .patch4 import patch_jenith34
+from .patch4 import (
+    _forward as _forward4,
+    _forward_features as _forward_features4,
+    _forward_intermediates as _forward_intermediates4,
+    _normalize_intermediates_args,
+    patch_jenith34,
+)
 
 BF = torch.bfloat16
 OPT = {"ks": "ksx", "f2r": True}      # experiment switches (benchmarks)
@@ -107,14 +112,14 @@ def refold(model):
 
 
 @torch.no_grad()
-def infer_forward5(model, plan, ops, img, state):
-    """Logits, or None when this call is not covered (the caller falls back to the round-4 path)."""
+def infer_forward5(model, plan, ops, img, state, *, return_features=False, return_intermediates=None):
+    """Logits, features, or stage intermediates; None when this call is not covered (falls back to round-4)."""
     i5 = state.get("i5")
     if i5 is None or i5["sig"] != _sig(model):
         refold(model)
         i5 = state["i5"]
     folded = i5["fold"]
-    if folded is None or img.ndim != 4 or img.dtype != model.head_fc.weight.dtype:
+    if folded is None or img.ndim != 4 or img.dtype != model.patch_embed.proj.weight.dtype:
         return None
     pe = model.patch_embed
     if getattr(pe, "m2_dim", 0) or getattr(pe, "fine", None) is not None:
@@ -135,8 +140,11 @@ def infer_forward5(model, plan, ops, img, state):
             H, W = H // 2, W // 2
     H, W = Hi // p, Wi // p
     br = BF
-    want = model.tap_stages() if hasattr(model, "tap_stages") else ()
+    need_head = (not return_features) and (return_intermediates is None)
+    is_identity_head = isinstance(model.head_fc, torch.nn.Identity)
+    want = model.tap_stages() if (need_head and not is_identity_head and hasattr(model, "tap_stages")) else ()
     taps = {}
+    intermediates = [] if return_intermediates is not None else None
     x = None
     with torch.autocast("cuda", enabled=False):
         for si, (st, fb) in enumerate(zip(plan, folded)):
@@ -272,14 +280,26 @@ def infer_forward5(model, plan, ops, img, state):
                         sts, gh = _H.get("rsx", O5.rsx, C, x)(x, f["eps_next"])
                     nf = fb[bi + 1]
                     gin = (gh, nf["g1"], nf["b1"])
+            if return_intermediates is not None:
+                keep, fmt, _ = return_intermediates
+                if si in keep:
+                    feat = x.permute(0, 3, 1, 2).contiguous() if fmt == "NCHW" else x
+                    intermediates.append(feat)
             if si in want:
                 taps[si] = x
             if st["merge"] is not None:
                 H, W = H // 2, W // 2
+        if return_features:
+            return x
+        if return_intermediates is not None:
+            _, _, intermediates_only = return_intermediates
+            return intermediates if intermediates_only else (x, intermediates)
         pooled = ops.head_fwd(x)
     pooled = model.head_norm(pooled)
     pooled = model.head_drop(pooled)
     pooled = model.head_proj(pooled)
+    if is_identity_head:
+        return pooled
     logits = model.head_fc(pooled)
     if taps:
         logits = logits + model.extra_logits(taps).to(logits.dtype)
@@ -287,6 +307,17 @@ def infer_forward5(model, plan, ops, img, state):
 
 
 _infer5 = torch._dynamo.disable(infer_forward5, recursive=True)
+
+
+def _concat_chunked(outs):
+    first = outs[0]
+    if isinstance(first, torch.Tensor):
+        return torch.cat(outs, dim=0)
+    if isinstance(first, list):
+        return [torch.cat([o[i] for o in outs], dim=0) for i in range(len(first))]
+    if isinstance(first, tuple):
+        return tuple(_concat_chunked([o[i] for o in outs]) for i in range(len(first)))
+    return outs
 
 
 def _chunked(st, x, fn):
@@ -305,7 +336,7 @@ def _chunked(st, x, fn):
     while True:
         try:
             outs = [fn(x[i:i + lim]) for i in range(0, B, lim)]
-            return None if any(o is None for o in outs) else torch.cat(outs)
+            return None if any(o is None for o in outs) else _concat_chunked(outs)
         except RuntimeError as e:
             if "int32 indexing" not in str(e) or lim < 2:
                 raise
@@ -335,6 +366,41 @@ def _forward5(self, x, return_aux=False):
     return _forward4(self, x, return_aux=return_aux)
 
 
+def _forward_features5(self, x):
+    st = self.__dict__.get("_zk")
+    if (st is not None and st["enabled"] and st.get("i5_on") and not self.training
+            and x.is_cuda and not torch.is_grad_enabled() and torch.is_autocast_enabled("cuda")
+            and torch.get_autocast_dtype("cuda") == BF):
+        out = _chunked(st, x, lambda xs: _infer5(self, st["plan"], O4, xs, st, return_features=True))
+        if out is not None:
+            return out
+        st["i5_fallbacks"] = st.get("i5_fallbacks", 0) + 1
+        return _chunked(st, x, lambda xs: _forward_features4(self, xs))
+    return _forward_features4(self, x)
+
+
+def _forward_intermediates5(self, x, indices=None, output_fmt="NCHW", intermediates_only=False):
+    keep, fmt = _normalize_intermediates_args(self, indices, output_fmt)
+    st = self.__dict__.get("_zk")
+    if (st is not None and st["enabled"] and st.get("i5_on") and not self.training
+            and x.is_cuda and not torch.is_grad_enabled() and torch.is_autocast_enabled("cuda")
+            and torch.get_autocast_dtype("cuda") == BF):
+        spec = (keep, fmt, bool(intermediates_only))
+        out = _chunked(st, x, lambda xs: _infer5(self, st["plan"], O4, xs, st, return_intermediates=spec))
+        if out is not None:
+            return out
+        st["i5_fallbacks"] = st.get("i5_fallbacks", 0) + 1
+        return _chunked(
+            st, x,
+            lambda xs: _forward_intermediates4(
+                self, xs, indices=indices, output_fmt=output_fmt, intermediates_only=intermediates_only,
+            ),
+        )
+    return _forward_intermediates4(
+        self, x, indices=indices, output_fmt=output_fmt, intermediates_only=intermediates_only,
+    )
+
+
 def patch_infer5(model, lean="auto", auto_graph=False, **kw):
     """patch_jenith34(model, **kw) + the lean inference path for eval / no-grad / bf16-autocast calls.
     lean: True, False (the round-4 path: cuBLAS products + epilogue kernels) or "auto": the entry
@@ -362,4 +428,6 @@ def patch_infer5(model, lean="auto", auto_graph=False, **kw):
     st["i5_on"] = bool(lean)
     st["i5"] = None
     object.__setattr__(model, "forward", types.MethodType(_forward5, model))     # i5_on decides inside
+    object.__setattr__(model, "forward_features", types.MethodType(_forward_features5, model))
+    object.__setattr__(model, "forward_intermediates", types.MethodType(_forward_intermediates5, model))
     return model

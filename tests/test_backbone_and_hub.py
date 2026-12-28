@@ -159,3 +159,96 @@ def test_imagenet_transforms_and_hubconf():
     with torch.no_grad():
         out = m(torch.randn(1, 3, 224, 224))
     assert out.shape == (1, 10)
+
+
+def test_fused_forward_features_and_intermediates_parity():
+    import copy
+
+    from jenith_vision import count_macs
+    from jenith_vision.kernels import patch_jenith34, set_fused, unpatch_jenith
+
+    torch.manual_seed(42)
+    ref = _tiny_model(num_classes=10, cov_dim=16).eval()
+    fused = copy.deepcopy(ref).eval()
+    patch_jenith34(fused, backend="emu")
+
+    # Need H, W large enough at deepest stage for dilation=2 reflect padding (min stage H, W >= 3)
+    x = torch.randn(2, 3, 64, 64)
+    with torch.no_grad():
+        ref_feats = ref.forward_features(x)
+        fused_feats = fused.forward_features(x)
+        assert torch.allclose(fused_feats, ref_feats, atol=1e-5, rtol=1e-4)
+
+        ref_final, ref_pyr = ref.forward_intermediates(x, output_fmt="NCHW")
+        fused_final, fused_pyr = fused.forward_intermediates(x, output_fmt="NCHW")
+        assert torch.allclose(fused_final, ref_final, atol=1e-5, rtol=1e-4)
+        assert len(fused_pyr) == len(ref_pyr) == 4
+        for rf, ff in zip(ref_pyr, fused_pyr):
+            assert ff.shape == rf.shape
+            assert torch.allclose(ff, rf, atol=1e-5, rtol=1e-4)
+
+        ref_sub = ref.forward_intermediates(x, indices=[-2, -1], output_fmt="NHWC", intermediates_only=True)
+        fused_sub = fused.forward_intermediates(x, indices=[-2, -1], output_fmt="NHWC", intermediates_only=True)
+        assert len(fused_sub) == 2
+        for rf, ff in zip(ref_sub, fused_sub):
+            assert torch.allclose(ff, rf, atol=1e-5, rtol=1e-4)
+
+    # Verify training + backward gradients through fused forward_intermediates match stock PyTorch
+    ref.train()
+    fused.train()
+    ref.zero_grad(set_to_none=True)
+    fused.zero_grad(set_to_none=True)
+    ref_out = ref.forward_intermediates(x, output_fmt="NCHW", intermediates_only=True)
+    fused_out = fused.forward_intermediates(x, output_fmt="NCHW", intermediates_only=True)
+    sum(t.square().mean() for t in ref_out).backward()
+    sum(t.square().mean() for t in fused_out).backward()
+    for (name, pr), (_, pf) in zip(ref.named_parameters(), fused.named_parameters()):
+        if pr.grad is None:
+            assert pf.grad is None, f"unexpected grad on {name}"
+        else:
+            assert pf.grad is not None, f"missing grad on {name}"
+            assert torch.allclose(pf.grad, pr.grad, atol=1e-4, rtol=1e-3), f"grad mismatch on {name}"
+
+    # Verify num_classes=0 embedding mode works on fused forward, forward_intermediates, and count_macs
+    ref.eval()
+    fused.eval()
+    ref.reset_classifier(0)
+    fused.reset_classifier(0)
+    assert count_macs(fused, img_size=64) > 0
+    with torch.no_grad():
+        assert torch.allclose(fused(x), ref(x), atol=1e-5, rtol=1e-4)
+        assert torch.allclose(fused.forward_features(x), ref.forward_features(x), atol=1e-5, rtol=1e-4)
+
+    # set_fused(False) and unpatch_jenith restore clean class methods
+    set_fused(fused, False)
+    with torch.no_grad():
+        assert torch.equal(fused.forward_features(x), ref.forward_features(x))
+    unpatch_jenith(fused)
+    for attr in ("_zk", "forward", "forward_features", "forward_intermediates"):
+        assert attr not in fused.__dict__
+
+
+def test_standalone_blocks_and_modular_imports():
+    from jenith_vision.blocks import CascadeBlock, JenithBaseBlock, JenithVisionBlock
+    from jenith_vision.configs import JENITH_VISION_CONFIGS, JenithVisionConfig
+    from jenith_vision.stencils import PatchEmbed, PatchMerge, StagePosition, stencil9
+
+    assert "jenith_tiny" in JENITH_VISION_CONFIGS
+    assert JenithVisionConfig.from_preset("jenith_tiny").dims == [96, 192, 384, 768]
+
+    torch.manual_seed(0)
+    stem = PatchEmbed(in_chans=3, embed_dim=32, patch_size=4)
+    pos = StagePosition(8, 8, 32)
+    b1 = JenithVisionBlock(dim=32, expansion=1.5, steps=1, dilations=(1,))
+    b2 = CascadeBlock(dim=32, expansion=1.5, steps=1, dilations=(1,), cas_dils=(1, 2))
+    merge = PatchMerge(32, 64)
+
+    x = torch.randn(2, 3, 32, 32)
+    h = b2(b1(pos(stem(x))))
+    assert h.shape == (2, 8, 8, 32)
+    y = merge(h)
+    assert y.shape == (2, 4, 4, 64)
+    assert isinstance(b1, JenithBaseBlock)
+    y.square().mean().backward()
+    assert b2.cstencil.grad is not None and torch.isfinite(b2.cstencil.grad).all()
+    assert stencil9(h.detach(), b2.cstencil[0].detach(), 1).shape == h.shape

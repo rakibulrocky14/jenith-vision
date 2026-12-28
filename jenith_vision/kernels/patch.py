@@ -174,4 +174,6 @@ def unpatch_jenith(model):
     model = getattr(model, "_orig_mod", model)
     model.__dict__.pop("_zk", None)
     model.__dict__.pop("forward", None)
+    model.__dict__.pop("forward_features", None)
+    model.__dict__.pop("forward_intermediates", None)
     return model
