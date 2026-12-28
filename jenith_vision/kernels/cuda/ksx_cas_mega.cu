@@ -1,5 +1,5 @@
 // Hopper (sm_90a) & Blackwell (sm_100a) High-Occupancy 1.0x-Read Ring-Buffered
-// Fused ksx + LN2 + Cascade Forward Megakernel for Jenith Vision V3.4 Inference.
+// Fused ksx + LN2 + Cascade Forward Megakernel for Jenith Vision Inference.
 //
 // Upgrades over v1:
 //   * 128-bit coalesced uint4 rolling SMEM ring buffer for x0 in Phase 1 (1.0x HBM read vs 3.0x!)

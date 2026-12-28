@@ -1,7 +1,7 @@
-"""Fused execution path for Jenith Vision V3.4 (`jenith_vision.model.JenithVisionNet`). `fused.py` / `fused2.py` / `fused3.py` are untouched,
-and everything V3.4 did not change runs through their Functions unchanged.
+"""Fused execution path for Jenith Vision (`jenith_vision.model.JenithVisionNet`). `fused.py` / `fused2.py` / `fused3.py` are untouched,
+and everything Jenith Vision did not change runs through their Functions unchanged.
 
-What V3.4 adds, and how it runs here:
+What Jenith Vision adds, and how it runs here:
 
 * blocks with `v34_auto = True` (`CascadeBlock`: the mixer reads a stencil cascade), mode "auto4":
   the block's own `_ffn_core` runs as a small autograd graph inside the Function (forward under enable_grad on a
@@ -408,7 +408,7 @@ def merge_moment_term(mg, ops, x, br, amp, grad, mode):
 
 
 def fused_forward(model, plan, ops, img, fuse_transitions=True, state=None):
-    """V3.4 replacement for JenithVisionNet.forward (logits only); None = caller falls back."""
+    """Jenith Vision replacement for JenithVisionNet.forward (logits only); None = caller falls back."""
     dev = img.device
     amp = dev.type == "cuda" and torch.is_autocast_enabled("cuda")
     if amp and torch.get_autocast_dtype("cuda") != torch.bfloat16:

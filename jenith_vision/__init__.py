@@ -1,6 +1,6 @@
 """Jenith Vision — attention-free, SSM-free stencil-cascade vision backbone."""
 
-__version__ = "3.4.0"
+__version__ = "1.0.0"
 
 from .model import (
     ABLATION_CONFIGS,

@@ -1,4 +1,4 @@
-"""V3.4 round 3: GEMMs with a fused GLU epilogue for the CASCADE block (bf16 branch only).
+"""Jenith Vision round 3: GEMMs with a fused GLU epilogue for the CASCADE block (bf16 branch only).
 
 The cascade block feeds the gate and the value half of fc1 from two different tensors (b and a), so the fused
 GEMMs of triton_gemm.py (one input, z = [gate | value] in one tensor) do not apply and the block ran on

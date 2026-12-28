@@ -1,5 +1,5 @@
 // Hopper (sm_90a) & Blackwell (sm_100a) Exact-Width Token, LN, Embed, Merge, RSX & Glue Kernels.
-// Generalized across ALL Jenith Vision V3.4 widths:
+// Generalized across ALL Jenith Vision widths:
 //   w96  : 96, 192, 384, 768
 //   w128 : 128, 256, 512, 1024
 //   w176 : 176, 352, 704, 1408
@@ -824,7 +824,7 @@ __global__ void film_post_k(
 }
 
 // ============================================================================
-// Width Dispatcher Macro (all Jenith Vision V3.4 widths across w96/w128/w176/w256/w320/w384)
+// Width Dispatcher Macro (all Jenith Vision widths across w96/w128/w176/w256/w320/w384)
 // ============================================================================
 #define DISPATCH_ALL_C(C_VAR, FN) \
     switch (C_VAR) { \

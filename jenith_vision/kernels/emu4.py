@@ -1,4 +1,4 @@
-"""PyTorch specification of the V3.4 kernels (same API as `triton_ops4.py`): the V3.3 ops re-exported unchanged,
+"""PyTorch specification of the Jenith Vision kernels (same API as `triton_ops4.py`): the V3.3 ops re-exported unchanged,
 plus the three ops of the stencil-cascade read (jenith_vision.model.CascadeBlock, two levels):
 
     c1 = S1 h                                        st_fwd

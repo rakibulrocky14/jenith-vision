@@ -1,4 +1,4 @@
-"""Drop-in patch for Jenith Vision V3.4 networks (`JenithVisionNet`): `patch_jenith34(model)`.
+"""Drop-in patch for Jenith Vision networks (`JenithVisionNet`): `patch_jenith34(model)`.
 
 Same contract as patch3.patch_jenith33 (untouched; it still serves V3.3): nothing is added to or removed from the
 module tree, `jenith_vision.kernels.set_fused(model, False)` returns to the reference forward.
@@ -59,7 +59,7 @@ def _forward(self, x, return_aux=False):
 
 
 def patch_jenith34(model, backend="auto", ffn="kernel", m2="torch", strict=True, cascade="kernel", auto_graph=False):
-    """Route `model.forward` through the fused V3.4 path. Returns `model`.
+    """Route `model.forward` through the fused Jenith Vision path. Returns `model`.
     cascade="kernel": cascade-read blocks the kernels cover run in mode "cas4"; "auto": through the autograd core."""
     model = getattr(model, "_orig_mod", model)
     get_ops(backend, 2)

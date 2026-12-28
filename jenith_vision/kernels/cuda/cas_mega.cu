@@ -1,4 +1,4 @@
-// Hopper (sm_90a) & Blackwell (sm_100a) in-SMEM fused Cascade Forward & Backward Megakernels for Jenith Vision V3.4.
+// Hopper (sm_90a) & Blackwell (sm_100a) in-SMEM fused Cascade Forward & Backward Megakernels for Jenith Vision.
 // Replaces:
 //   Forward : st_fwd + cas_fwd                         (5 HBM passes -> 3 HBM passes, c1 stays in SMEM)
 //   Backward: cas_bwd2 + ks_bwd_t + add + ks_bwd_c + add (14 HBM passes -> 4 HBM passes, recomputes c1 in SMEM!)

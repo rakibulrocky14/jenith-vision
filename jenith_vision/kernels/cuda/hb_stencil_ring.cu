@@ -8,7 +8,7 @@
 //                         ring buffer of (NW + 2*D) rows x BC channels (1.00-1.14x HBM reads of Gst,
 //                         3-8 CTAs/SM, 0% wasted lanes on C=96..3072) + fast 2D parallel 1-launch finalize!
 //
-// Supports ALL Jenith Vision V3.4 widths: w96, w128, w176, w256, w320, w384 (C = 96..3072) and D = 1, 2.
+// Supports ALL Jenith Vision widths: w96, w128, w176, w256, w320, w384 (C = 96..3072) and D = 1, 2.
 // 100% deterministic, zero atomics, CUDA-graph safe, exact FP32 accumulation.
 
 #include <torch/extension.h>

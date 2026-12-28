@@ -1,4 +1,4 @@
-"""Round 5 training path for Jenith V3.4: one autograd Function per STAGE (jenith_vision.kernels/triton_ops5t.py).
+"""Round 5 training path for Jenith Vision: one autograd Function per STAGE (jenith_vision.kernels/triton_ops5t.py).
 NEW file; rounds 1-4 are untouched apart from a three-line hook in fused4.fused_forward (state["stage5"]).
 
 Same function as the round-4 path (fused2.block_fwd / fused4.block_fwd_cas), rearranged so that fewer token-sized

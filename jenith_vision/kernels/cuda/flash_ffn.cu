@@ -1,5 +1,5 @@
 // Pure CUDA sm_90a & sm_100a Tensor-Core (mma.sync.m16n8k16 + ldmatrix.x4) FlashFFN v4
-// for Jenith Vision V3.4 Stage 0/1 Inference:
+// for Jenith Vision Stage 0/1 Inference:
 //   * w96  S0 (C=96,  M=144): ALL 3 weights pinned in SMEM (115.7 KB -> 2 CTAs/SM = 16 warps/SM!)
 //   * w128 S0 (C=128, M=192): ALL 3 weights pinned in SMEM (188.4 KB -> 1 CTA/SM, 0 weight reloads!)
 //   * w96  S1 (C=192, M=288): 12 warps (384 thr, BM=192), streams 16-col weight chunks from L2!

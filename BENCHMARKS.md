@@ -28,9 +28,9 @@ Verified accuracy, throughput, scaling, and diagnostic results for **Jenith Visi
 | Jenith V3.1 | 21.6M | 2.76 | 77.52% | 77.34% | AdamW | RTX 5070 | SOLID (1 seed; historical baseline) |
 | Jenith V3.2b (cov64) | 21.7M | ~2.80 | 77.73% | 77.70% | `JenithOpt` | H100 | CAVEAT: packed 288 px YCbCr data (~0.3–0.9 pt pipeline cost) |
 | Jenith V3.3 (`jenith_v33`) | 19.4M | 2.11 | 78.05% | 78.00% | `JenithOpt` | H100 | CAVEAT: 1 seed; packed 352 px data (~0.15 pt sharper than V3.2b) |
-| **Jenith V3.4 (`jenith_tiny`)** | **28.5M** | **3.37** | **80.16%** | **80.20%** | **`JenithOpt`** | RTX 5070 (12.2h) | CAVEAT: 1 seed; identical box, torchvision pipeline & recipe as ConvNeXt-T |
-| **Jenith V3.4 (`jenith_tiny`)** | **28.5M** | **3.37** | **79.24%** | **79.16%** | **AdamW** | RTX 5080 (6.09h) | SOLID (1 seed; ref fwd 79.25 / 79.18): exact optimizer isolation |
-| Jenith V3.4 (fixed 224 px, no mix-off) | 28.5M | 3.37 | 79.93% | 79.88% | `JenithOpt` | RTX 5070 (14.8h) | CAVEAT: 1 seed; recipe ablation (−0.23 / −0.32 vs progressive + mix-off) |
+| **Jenith-Tiny (`jenith_tiny`)** | **28.5M** | **3.37** | **80.16%** | **80.20%** | **`JenithOpt`** | RTX 5070 (12.2h) | CAVEAT: 1 seed; identical box, torchvision pipeline & recipe as ConvNeXt-T |
+| **Jenith-Tiny (`jenith_tiny`)** | **28.5M** | **3.37** | **79.24%** | **79.16%** | **AdamW** | RTX 5080 (6.09h) | SOLID (1 seed; ref fwd 79.25 / 79.18): exact optimizer isolation |
+| Jenith-Tiny (fixed 224 px, no mix-off) | 28.5M | 3.37 | 79.93% | 79.88% | `JenithOpt` | RTX 5070 (14.8h) | CAVEAT: 1 seed; recipe ablation (−0.23 / −0.32 vs progressive + mix-off) |
 
 ### Key Takeaways from the Controlled Ablations
 
@@ -63,7 +63,7 @@ Stratified 10% subset (`128,118` images, seed 0), evaluated on the full 50k vali
 
 | Model | Setting (A) Raw / EMA | Setting (B) Raw / EMA | Best (% of full-data top-1) | Status |
 |---|---:|---:|---:|---|
-| **Jenith V3.4 (`jenith_tiny`, `JenithOpt`)** | 55.92% / 56.02% | **59.69% / 59.66%** | **59.69%** (74% of 80.20%) | CAVEAT (1 seed, fixed-epoch) |
+| **Jenith-Tiny (`jenith_tiny`, `JenithOpt`)** | 55.92% / 56.02% | **59.69% / 59.66%** | **59.69%** (74% of 80.20%) | CAVEAT (1 seed, fixed-epoch) |
 | ConvNeXt-T (`AdamW`) | 43.90% / 43.76% | 45.98% / 45.53% | 45.98% (57% of 79.27%) | CAVEAT (1 seed, fixed-epoch) |
 | ConvNeXt-T (paper recipe scaled to B=512) | 25.05% / 24.94% | — | 25.05% (severe underfit) | SOLID (refutes recipe bias) |
 
@@ -81,7 +81,7 @@ Stratified 10% subset (`128,118` images, seed 0), evaluated on the full 50k vali
 | Model | Params | 2-Seed EMA | 4-Seed EMA (range) | Equal-Time 300s (1 seed) | Status |
 |---|---:|---:|---:|---:|---|
 | ResNet-18 | 11.2M | **79.13%** | — | **78.54%** | SOLID (50 ep) / CAVEAT (equal time) |
-| **Jenith V3.4 (`jenith_cifar`, fused)** | 8.76M | 78.84% | **79.00%** (78.50–79.82%) | 73.09% (stock: 63.08%) | SOLID (4 seeds) |
+| **Jenith-CIFAR (`jenith_cifar`, fused)** | 8.76M | 78.84% | **79.00%** (78.50–79.82%) | 73.09% (stock: 63.08%) | SOLID (4 seeds) |
 | ConvNeXt-Pico | 8.58M | 78.05% | — | 71.67% | SOLID (2 seeds) |
 | Jenith V3.3-scaled | ~8.7M | 77.25% | — | — | SOLID (2 seeds) |
 
@@ -134,10 +134,10 @@ Both models gain equally from ImageNet-32 pretraining (`+9.16` vs `+8.94`); `jen
 
 ## 6. Diagnostic Findings & Acuity Stress Test
 
-- **Neuron utilization (V3.3 & V3.4):** Unit-balanced `JenithOpt` eliminates hidden-unit collapse completely (`0 / 10,336` collapsed hidden units vs `811` without unit balancing). Under 50-epoch training, `<0.2%` of hidden units are wasted.
+- **Neuron utilization (Jenith Vision):** Unit-balanced `JenithOpt` eliminates hidden-unit collapse completely (`0 / 10,336` collapsed hidden units vs `811` without unit balancing). Under 50-epoch training, `<0.2%` of hidden units are wasted.
 - **Visual acuity stress test (Apple M5 FP32, frozen trained checkpoints on 2,000 ImageNet-1K photos + synthetic spot / line / Landolt C / Vernier probes):**
-  - **V3.3 → V3.4 (`jenith_tiny`):** Major detail gains across the board — Landolt C on photos `+4.8` pts, line detection `+3.2`, small objects `+1.8` to `+4.5` at 20–50% scale, no regression anywhere.
-  - **V3.4 vs ConvNeXt-T:** Ties or leads on shaped targets (Landolt C on photos `−0.3` [tie]; grey Landolt `+3.9`), while trailing slightly at extreme fine-detail limits on cluttered photos (spot `−2.1`, Vernier `−3.1`, small objects `−2.1` to `−4.2`), traced to feature smoothing in the stride-16 cascade stage.
+  - **Jenith-3Stage (`jenith_v33`) → Jenith-Tiny (`jenith_tiny`):** Major detail gains across the board — Landolt C on photos `+4.8` pts, line detection `+3.2`, small objects `+1.8` to `+4.5` at 20–50% scale, no regression anywhere.
+  - **Jenith-Tiny vs ConvNeXt-T:** Ties or leads on shaped targets (Landolt C on photos `−0.3` [tie]; grey Landolt `+3.9`), while trailing slightly at extreme fine-detail limits on cluttered photos (spot `−2.1`, Vernier `−3.1`, small objects `−2.1` to `−4.2`), traced to feature smoothing in the stride-16 cascade stage.
 
 ---
 

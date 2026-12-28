@@ -192,7 +192,7 @@ def self_check(model, size=128, batch=4, verbose=True):
 
 
 def optimize(model, calibrate=None, self_check=None, tune_seconds=0, verbose=True):
-    """Route `model` (a Jenith V3.3 / V3.4 network) through the fastest verified path for the GPU it is on.
+    """Route `model` (a Jenith Vision network) through the fastest verified path for the GPU it is on.
     Returns the model; never raises for an unsupported device or model (it then runs its own PyTorch forward)."""
     do_cal = (os.environ.get("JENITH_CALIBRATE", os.environ.get("ZK_CALIBRATE", "0")) == "1") if calibrate is None else bool(calibrate)
     do_chk = (os.environ.get("JENITH_SELF_CHECK", os.environ.get("ZK_SELF_CHECK", "0")) == "1") if self_check is None else bool(self_check)

@@ -1,4 +1,4 @@
-"""V3.4 Triton kernels (same API as `emu4.py`): the V3.3 ops re-exported unchanged, plus the three kernels of
+"""Jenith Vision Triton kernels (same API as `emu4.py`): the V3.3 ops re-exported unchanged, plus the three kernels of
 the two-level stencil-cascade read (`CascadeBlock`):
 
 st_fwd_k    c1 = S_d(h): the plain per-channel 9-tap stencil (reflect padding), nothing fused to it.
@@ -516,7 +516,7 @@ def glu2_bwd(gv, zg, zv, b1, br):
 # (appended below every kernel of this file: Triton hashes a kernel's source together with its line number)
 
 def _tk(own, shared, C):
-    """Tuning key of a V3.4 kernel: its own entry ("cas_fwd|384") if the tuned file or a benchmark override has one,
+    """Tuning key of a Jenith Vision kernel: its own entry ("cas_fwd|384") if the tuned file or a benchmark override has one,
     else the entry of the round-1/2 kernel whose tile layout it shares."""
     return own if ((own, C) in T.TUNED or (own, C) in T.TUNE) else shared
 

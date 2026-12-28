@@ -4,7 +4,7 @@ Why: the LayerNorm-type kernels need all C channels of a token in one tile and T
 ksx / rsx run on a [BT, BC] tile with BC = next power of two above C: 128 for 96, 256 for 192, 512 for 384, 1024
 for 768, i.e. 25% of the lanes are masked out in every stage. The census says these kernels are instruction-bound
 on the H100 (0.8-1.0 TB/s on tensors that stream at 2.9 TB/s), so dead lanes cost time directly. All four widths
-of V3.4 are 3 x 2^k: here a tile is three exact sub-tiles of C / 3 channels and nothing is masked along C.
+of Jenith Vision are 3 x 2^k: here a tile is three exact sub-tiles of C / 3 channels and nothing is masked along C.
 
 Same mathematics as triton_ops5.ksx_k / rsx_k, element for element (x1 is bit-identical; the per-token statistics
 are summed in a different order: fp32 rounding level).

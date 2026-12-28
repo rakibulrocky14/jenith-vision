@@ -1,4 +1,4 @@
-// Hopper (sm_90a) & Blackwell (sm_100a) High-Throughput Stencil Kernels for Jenith Vision V3.4:
+// Hopper (sm_90a) & Blackwell (sm_100a) High-Throughput Stencil Kernels for Jenith Vision:
 //   1. ks_bwd_cn_cuda / ks_bwd_c_cuda : Exact-width bfloat162 row-marching transposed stencil backward
 //      + fused 1-launch finalizer (replaces ks_bwd2n_k + ks_bwd2_k + 46 PyTorch reduce_kernels!).
 //   2. ksx_v2_cuda : Improved row-marching forward stencil with SMEM-cached st0 (r, -mu*r), fmaf norm,

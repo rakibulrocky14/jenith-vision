@@ -1,4 +1,4 @@
-// Hopper (sm_90a) Native WGMMA FlashFFN v2 for Jenith Vision V3.4 Inference:
+// Hopper (sm_90a) Native WGMMA FlashFFN v2 for Jenith Vision Inference:
 //   * Stage 0 w96  (C=96,  M=144): ALL 3 weights (81 KB) pinned in SMEM ONCE per CTA!
 //       - Fixed FUSE_RSX register spill via 3 KB SMEM s_gh accumulator (~1.2 ms saved!)
 //       - Zero-tail m64n48k16 variant (3 x 48 = 144, 40% fewer WGMMA-SS issues!) + n32 variant.

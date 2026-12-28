@@ -1,4 +1,4 @@
-"""Round 5: lean inference path for Jenith V3.4 (kernels: triton_ops5.py; why: its module docstring).
+"""Round 5: lean inference path for Jenith Vision (kernels: triton_ops5.py; why: its module docstring).
 
     from jenith_vision.kernels.infer5 import patch_infer5
     patch_infer5(model)            # after (or instead of) patch_jenith34; eval + no-grad + bf16 autocast calls use it

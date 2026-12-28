@@ -1,5 +1,6 @@
 # Jenith Vision
 
+[![PyPI](https://img.shields.io/pypi/v/jenith-vision.svg)](https://pypi.org/project/jenith-vision/)
 [![Paper DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25307065.svg)](https://doi.org/10.5281/zenodo.25307065)
 [![Hugging Face Weights](https://img.shields.io/badge/%F0%9F%A4%97%20Weights-rocky1410%2Fjenith--vision-yellow)](https://huggingface.co/rocky1410/jenith-vision)
 [![CI](https://github.com/rakibulrocky14/jenith-vision/actions/workflows/ci.yml/badge.svg)](https://github.com/rakibulrocky14/jenith-vision/actions/workflows/ci.yml)
@@ -133,15 +134,15 @@ All 7 verified `.safetensors` checkpoints load directly with `strict=True` via `
 ## Installation
 
 ```bash
-# Install directly from GitHub (includes huggingface-hub & safetensors for pretrained weights)
-pip install git+https://github.com/rakibulrocky14/jenith-vision.git
+# Install from PyPI (includes huggingface-hub & safetensors for pretrained weights)
+pip install jenith-vision
+
+# Optional: include Triton GPU fused kernels (Linux/CUDA)
+pip install "jenith-vision[kernels]"
 
 # Or clone locally for development / benchmarks
 git clone https://github.com/rakibulrocky14/jenith-vision.git
 cd jenith-vision
-pip install -e .
-
-# Optional extras: Triton GPU fused kernels (Linux/CUDA) and pytest
 pip install -e ".[kernels,dev]"
 ```
 

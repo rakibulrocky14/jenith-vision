@@ -3,7 +3,7 @@ Jenith Vision — Attention-Free, SSM-Free Stencil-Cascade Vision Backbone
 ========================================================================
 
 Self-contained reference implementation of the Jenith Vision architecture family
-(V3.3 and flagship V3.4 `jenith_tiny` / `qH_cas`).
+(flagship 4-stage `jenith_tiny` and compact 3-stage `jenith_v33`).
 
 Architecture rules (verified by `check_architecture_rules` / `check_rules`):
   - No `nn.Conv*` modules, no conv stem, no attention of any kind, no Mamba / SSM / RNN layers.
@@ -15,7 +15,7 @@ Architecture rules (verified by `check_architecture_rules` / `check_rules`):
 
 Checkpoint compatibility:
   Every module attribute, parameter name, buffer name, and mathematical operation matches saved
-  V3.3 and V3.4 ImageNet-1K / CIFAR-100 checkpoints bit-for-bit, so pretrained weights load
+  ImageNet-1K and CIFAR-100 checkpoints bit-for-bit, so pretrained weights load
   directly with `load_state_dict(..., strict=True)`.
 """
 
@@ -414,7 +414,7 @@ class StagePosition(nn.Module):
 
 
 # ==============================================================================
-# Jenith Vision Blocks (Base -> V3.3 Block -> V3.4 CascadeBlock)
+# Jenith Vision Blocks (Base -> Stage Block -> CascadeBlock)
 # ==============================================================================
 
 class JenithBaseBlock(nn.Module):
@@ -1291,7 +1291,7 @@ class JenithVisionNet33(JenithBaseNet):
 
 @dataclass
 class JenithVisionConfig:
-    """Configuration for `JenithVisionNet` (defaults to flagship V3.4 `jenith_tiny` / `qH_cas`, 28.5M / 3.37 GMACs)."""
+    """Configuration for `JenithVisionNet` (defaults to flagship `jenith_tiny`, 28.5M / 3.37 GMACs)."""
 
     in_channels: int = 3
     num_classes: int = 1000
@@ -1359,7 +1359,7 @@ class JenithVisionConfig:
 
 
 class JenithVisionNet(JenithVisionNet33):
-    """Jenith Vision flagship network (V3.4: stencil-cascade read, optional lifting/moment merges).
+    """Jenith Vision flagship network (stencil-cascade read, optional lifting/moment merges).
 
     Can be constructed either from a `JenithVisionConfig` instance or from explicit keyword arguments:
         model = JenithVisionNet(JenithVisionConfig.from_preset("jenith_tiny"))

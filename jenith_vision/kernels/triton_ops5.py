@@ -1,4 +1,4 @@
-"""Round 5 kernels: the lean INFERENCE path of Jenith V3.4 (jenith_vision.kernels/infer5.py). NEW file; nothing of rounds
+"""Round 5 kernels: the lean INFERENCE path of Jenith Vision (jenith_vision.kernels/infer5.py). NEW file; nothing of rounds
 1-4 is changed and the training path does not use these kernels.
 
 The round-1..4 forward of a plain block makes four passes over memory and writes five block-sized tensors:

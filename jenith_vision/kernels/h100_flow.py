@@ -1,6 +1,6 @@
 """Launch-count reductions for the Hopper / Blackwell fast path (registers into `jenith_vision.kernels.h100`).
 
-The lean inference forward of V3.4 is 445 launches whatever the batch (census_inf: 1.70 ms of device time at
+The lean inference forward of Jenith Vision is 445 launches whatever the batch (census_inf: 1.70 ms of device time at
 batch 1 plus about 1.2 ms of gaps between the nodes of the CUDA graph). About 250 of them are the FiLM arithmetic
 of the 23 blocks, each a handful of tiny PyTorch kernels on (B, C) tensors:
 

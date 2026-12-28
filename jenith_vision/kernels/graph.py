@@ -384,7 +384,7 @@ class TrainStep:
             loss.backward()
         elif _H.flag("grad_foreach") and all(p.grad is not None for p in self.params):
             # h100: the same accumulation, p.grad += g, as a few multi-tensor launches instead of one tiny add per
-            # parameter tensor (485 AccumulateGrad launches per micro-batch in the census of the V3.4 step)
+            # parameter tensor (485 AccumulateGrad launches per micro-batch in the census of the Jenith Vision step)
             grads = torch.autograd.grad(loss / self.accum, self.params, allow_unused=True)
             acc = [p.grad for p, g in zip(self.params, grads) if g is not None]
             torch._foreach_add_(acc, [g for g in grads if g is not None])

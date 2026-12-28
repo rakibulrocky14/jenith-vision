@@ -1,6 +1,6 @@
 """Hopper (sm_90) & Blackwell (sm_100) TMA + WGMMA persistent fused product kernels for Jenith Vision.
 
-Targets every product in Jenith Vision V3.4 (inference and training):
+Targets every product in Jenith Vision (inference and training):
   * Inference: f1x, f2x, ffn2
   * Training : ffn1r, ffn2r, f2t, gvglu_r, gvglu2_r, wg (split-K weight-gradient)
 

@@ -1,5 +1,5 @@
 """Hopper (sm_90a) & Blackwell (sm_100a) exact-width CUDA token & glue ops plugin.
-Generalized across ALL Jenith V3.4 widths (w96, w128, w176, w256).
+Generalized across ALL Jenith Vision widths (w96, w128, w176, w256).
 """
 import torch
 import torch.nn.functional as F
